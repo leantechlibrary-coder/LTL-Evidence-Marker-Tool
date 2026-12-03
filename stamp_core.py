@@ -5,7 +5,7 @@ LTL Evidence — 証拠番号刻印コア（PyQt非依存）
 証拠番号付与ツール（GUI）から、刻印に関わる決定論的部分だけを取り出したもの。
 GUIの枝番トグル・サムネイル・回転UIは「番号を決めるための入力装置」であって
 ロジックではないため、ここには持ち込まない。号証番号は rename 済みファイル名から
-読む（schedule_number_files と同じ発想）。本コアは fitz のみに依存し、ネットワーク
+読む（schedule_number_files と同じ発想）。本コアは PyMuPDF のみに依存し、ネットワーク
 にも LLM にも出ない。原本は読むだけで、書き込みは出力フォルダの新ファイルに限る。
 
 公開関数:
@@ -28,7 +28,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import List, Tuple, Optional
 
-import fitz  # PyMuPDF
+import pymupdf  # PyMuPDF
 
 
 # ---------------------------------------------------------------------------
@@ -73,7 +73,7 @@ def _find_font_file() -> Optional[str]:
 
 @lru_cache(maxsize=1)
 def _load_font():
-    """(fontfile, fitz.Font) を返す。同梱フォントが使えなければ (None, None)。
+    """(fontfile, pymupdf.Font) を返す。同梱フォントが使えなければ (None, None)。
 
     lru_cache で1回だけ読み、以後はメモリ上の Font を使い回す（幅計算・被覆判定用）。
     読み込み失敗（破損等）もフォールバック扱いにして刻印自体は止めない。
@@ -82,7 +82,7 @@ def _load_font():
     if path is None:
         return None, None
     try:
-        return path, fitz.Font(fontfile=path)
+        return path, pymupdf.Font(fontfile=path)
     except Exception:
         return None, None
 
@@ -105,7 +105,7 @@ def stamp_text_length(text: str, font_size: float) -> float:
     _, _, font = resolve_stamp_font(text)
     if font is not None:
         return font.text_length(text, fontsize=font_size)
-    return fitz.get_text_length(text, fontname=_FALLBACK_FONTNAME, fontsize=font_size)
+    return pymupdf.get_text_length(text, fontname=_FALLBACK_FONTNAME, fontsize=font_size)
 
 
 def subset_embedded_fonts(doc) -> bool:
@@ -143,7 +143,7 @@ def stamp_evidence_number(page, text, font_size, font_color,
     fontname, fontfile, _ = resolve_stamp_font(text)
     tw = stamp_text_length(text, font_size)
     baseline_y = top_margin + font_size
-    disp_point = fitz.Point(page.rect.width - right_margin - tw, baseline_y)
+    disp_point = pymupdf.Point(page.rect.width - right_margin - tw, baseline_y)
     insert_point = disp_point * page.derotation_matrix
     page.insert_text(
         insert_point,
@@ -171,7 +171,7 @@ def verify_stamp(page, stamp_text, font_size,
     if not hits:
         return False
     tw = stamp_text_length(stamp_text, font_size)  # 刻印と同一のフォント解決・幅計算
-    expected = fitz.Rect(
+    expected = pymupdf.Rect(
         page.rect.width - right_margin - tw, top_margin,
         page.rect.width - right_margin, top_margin + font_size
     ) + (-5, -5, 5, 5)
@@ -395,7 +395,7 @@ def stamp_one(src: str, dst: str, stamp_text: str,
     do_print=False なら刻印せず保存のみ（リネーム相当）。検証に失敗したら dst を
     消して RuntimeError を投げる（不良出力を残さない）。
     """
-    with fitz.open(src) as doc:
+    with pymupdf.open(src) as doc:
         if rotate:
             for pg in doc:
                 pg.set_rotation((pg.rotation + rotate) % 360)
@@ -405,7 +405,7 @@ def stamp_one(src: str, dst: str, stamp_text: str,
         doc.save(dst)
 
     if do_print:
-        with fitz.open(dst) as vdoc:
+        with pymupdf.open(dst) as vdoc:
             if not verify_stamp(vdoc[0], stamp_text, font_size):
                 Path(dst).unlink(missing_ok=True)
                 raise RuntimeError(

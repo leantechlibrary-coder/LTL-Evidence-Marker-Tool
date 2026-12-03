@@ -1,7 +1,7 @@
 import sys
 import os
 from pathlib import Path
-import fitz  # PyMuPDF
+import pymupdf  # PyMuPDF
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QPushButton, QListWidget, QFileDialog, QMessageBox, QLabel,
@@ -1100,7 +1100,7 @@ class EvidenceMarkerWindow(QMainWindow):
 
         pdf_doc = None
         try:
-            pdf_doc = fitz.open(str(selected_item.file_path))
+            pdf_doc = pymupdf.open(str(selected_item.file_path))
             first_page = pdf_doc[0]
 
             # サムネイル生成（get_pixmapはページの /Rotate を反映してレンダリングする）
@@ -1121,7 +1121,7 @@ class EvidenceMarkerWindow(QMainWindow):
             scale = min(fit_w / pix.width, fit_h / pix.height)
             if scale < 1:
                 # PDFから縮小後の縮尺で直接レンダリング（ベクター→ラスター。鮮明）
-                pix = first_page.get_pixmap(matrix=fitz.Matrix(scale, scale))
+                pix = first_page.get_pixmap(matrix=pymupdf.Matrix(scale, scale))
             # scale>=1（元が枠より小さいページ）は等倍のまま。拡大ボケを避ける。
 
             # QPixmapに変換
@@ -1228,7 +1228,7 @@ class EvidenceMarkerWindow(QMainWindow):
                 output_file = output_path / filename
 
                 # withで開き、エラー時もファイルハンドルを確実に解放する
-                with fitz.open(str(item.file_path)) as pdf_doc:
+                with pymupdf.open(str(item.file_path)) as pdf_doc:
                     # 回転保留がある場合、刻印より先に全ページへ一律で焼き込む。
                     # （横向き資料の向き補正。全ページ一律のため、1ファイル内に
                     #   縦横が混在する証拠には使わない運用とする。）
@@ -1265,7 +1265,7 @@ class EvidenceMarkerWindow(QMainWindow):
                 # ・位置・向きがずれた刻印（回転メタデータ起因の不良）も
                 #   実行時に必ず捕捉するため
                 if do_print:
-                    with fitz.open(str(output_file)) as verify_doc:
+                    with pymupdf.open(str(output_file)) as verify_doc:
                         if not verify_stamp(verify_doc[0], stamp_text, font_size):
                             raise RuntimeError(
                                 f"刻印した証拠番号「{stamp_text}」が"

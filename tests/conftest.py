@@ -6,13 +6,13 @@ import os
 import sys
 
 import pytest
-import fitz
+import pymupdf
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _make_pdf(path, pages=1, text=None):
-    doc = fitz.open()
+    doc = pymupdf.open()
     for i in range(pages):
         pg = doc.new_page(width=595, height=842)
         if text:
@@ -22,7 +22,7 @@ def _make_pdf(path, pages=1, text=None):
 
 
 def _make_rotated_pdf(path, rotate, width=842, height=595):
-    doc = fitz.open()
+    doc = pymupdf.open()
     pg = doc.new_page(width=width, height=height)
     pg.set_rotation(rotate)
     doc.save(str(path))
