@@ -11,6 +11,10 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
+    ignore:
+      # mcp 2.x は FastMCP 廃止で mcp_server.py と非互換。移行するまで更新PRを出さない
+      - dependency-name: "mcp"
+        versions: [">=2"]
 
   # GitHub Actions のバージョン（workflows 内の uses:）
   - package-ecosystem: "github-actions"

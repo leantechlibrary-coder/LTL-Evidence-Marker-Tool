@@ -6,7 +6,7 @@ CI では requirements-mcp.txt を入れて必ず実行する。
 import asyncio
 import os
 
-import fitz
+import pymupdf
 import pytest
 
 pytest.importorskip("mcp")
@@ -136,7 +136,7 @@ def test_execute_stamps_and_verifies(stamp_dir):
     assert res["succeeded"] == 4
     assert "stamp_src_番号付" in os.path.basename(res["output_dir"])
     # /Rotate 270 付きページにも右上正立刻印が乗り、位置検証を通る
-    with fitz.open(os.path.join(res["output_dir"], "甲002.pdf")) as doc:
+    with pymupdf.open(os.path.join(res["output_dir"], "甲002.pdf")) as doc:
         assert st.verify_stamp(doc[0], "甲002", 16)
     # 原本フォルダ不変
     assert len(list(stamp_dir.glob("*.pdf"))) == 4

@@ -8,14 +8,14 @@
   4. サブセット外グリフを含むテキスト（カスタム種別等）もフォールバックで刻印できる
   5. /Rotate 付きページでも埋め込みフォントで位置検証が通る
 """
-import fitz
+import pymupdf
 import pytest
 
 import stamp_core as st
 
 
 def _make_pdf(path, rotate=0):
-    doc = fitz.open()
+    doc = pymupdf.open()
     pg = doc.new_page(width=595, height=842)
     if rotate:
         pg.set_rotation(rotate)
@@ -24,7 +24,7 @@ def _make_pdf(path, rotate=0):
 
 
 def _basefonts(path):
-    with fitz.open(str(path)) as doc:
+    with pymupdf.open(str(path)) as doc:
         return [f[3] for f in doc[0].get_fonts(full=True)]
 
 
@@ -48,7 +48,7 @@ def test_embedded_stamp_is_searchable_and_verified(tmp_path):
     src, dst = tmp_path / "s.pdf", tmp_path / "乙A003-2.pdf"
     _make_pdf(src)
     st.stamp_one(str(src), str(dst), "乙A003-2")
-    with fitz.open(str(dst)) as doc:
+    with pymupdf.open(str(dst)) as doc:
         assert doc[0].search_for("乙A003-2")
         assert st.verify_stamp(doc[0], "乙A003-2", 16)
 
@@ -80,7 +80,7 @@ def test_fallback_on_uncovered_glyph(tmp_path):
 def test_embedded_font_on_rotated_page(tmp_path):
     """/Rotate 270 ページでも埋め込みフォントで表示上右上に正立し、位置検証が通る。"""
     src, dst = tmp_path / "r.pdf", tmp_path / "甲005.pdf"
-    doc = fitz.open()
+    doc = pymupdf.open()
     pg = doc.new_page(width=842, height=595)
     pg.set_rotation(270)
     doc.save(str(src))
@@ -106,5 +106,5 @@ def test_subsetting_keeps_output_small_and_verifiable(tmp_path):
     assert size < 30_000, f"出力が想定より大きい: {size}"  # フル埋め込み(≈83KB)なら失敗
     fonts = _basefonts(dst)
     assert any("LTL" in bf for bf in fonts), fonts
-    with fitz.open(str(dst)) as doc:
+    with pymupdf.open(str(dst)) as doc:
         assert st.verify_stamp(doc[0], "甲001", 16)
