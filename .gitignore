@@ -209,7 +209,9 @@ __marimo__/
 # ローカル専用（リポジトリに含めない）
 かんたん起動.bat
 はじめにお読みください.txt
-.claude/
+# .claude/ はローカル専用。ただし共有の権限設定（settings.json）だけはリポジトリに入れる
+.claude/*
+!.claude/settings.json
 
 # MSIX ビルド生成物・署名証明書（packaging/build.ps1）
 packaging/stage/
