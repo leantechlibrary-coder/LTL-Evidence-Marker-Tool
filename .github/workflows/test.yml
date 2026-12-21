@@ -1,0 +1,38 @@
+name: test
+
+# どの push・PR でも scripts/check.sh を回す（windows-build はファイルの種類で絞っていて、
+# AGENTS.md だけ変えたPRなどでは動かないため、必須のチェックには使えない）
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # ジョブ名 test をmainのブランチ保護の「必須のチェック」に入れる。条件付きにしないこと（飛ばされると保護が効かない）
+  test:
+    # Store 版は Windows で動くので、Windows で動かす
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      # windows-build の test と同じ入れ方（GUI + MCP + pytest）
+      - name: 部品を入れる
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r requirements-mcp.txt pytest
+      - name: チェック（scripts/check.sh）
+        run: bash scripts/check.sh
+    # ビルドしたEXE・MSIXはここに置かない
